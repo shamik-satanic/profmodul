@@ -1,0 +1,14 @@
+# CLion / IntelliJ
+.idea/
+
+# CMake build directories
+cmake-build-*/
+
+# Compiled files
+*.exe
+*.o
+*.obj
+
+# OS files
+.DS_Store
+Thumbs.db
