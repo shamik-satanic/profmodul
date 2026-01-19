@@ -24,6 +24,8 @@ void load_users(UserDatabase *db);
 void save_users(UserDatabase *db);
 int find_user(UserDatabase *db, const char *login);
 int validate_login(const char *login);
+int validate_datetime(int day, int month, int year, int hour, int min, int sec);
+int is_leap_year(int year);
 int register_user(UserDatabase *db);
 int login_user(UserDatabase *db, User *current_user);
 void show_menu();
@@ -145,6 +147,52 @@ int main() {
     }
 
     return 0;
+}
+
+int is_leap_year(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
+int validate_datetime(int day, int month, int year, int hour, int min, int sec) {
+    // Validate year (reasonable range)
+    if (year < 1900 || year > 2100) {
+        printf("Error: Year must be between 1900 and 2100\n");
+        return 0;
+    }
+
+    if (month < 1 || month > 12) {
+        printf("Error: Month must be between 1 and 12\n");
+        return 0;
+    }
+
+    int days_in_month[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+    if (is_leap_year(year)) {
+        days_in_month[1] = 29;
+    }
+
+    if (day < 1 || day > days_in_month[month - 1]) {
+        printf("Error: Day must be between 1 and %d for month %d\n",
+               days_in_month[month - 1], month);
+        return 0;
+    }
+
+    if (hour < 0 || hour > 23) {
+        printf("Error: Hour must be between 0 and 23\n");
+        return 0;
+    }
+
+    if (min < 0 || min > 59) {
+        printf("Error: Minute must be between 0 and 59\n");
+        return 0;
+    }
+
+    if (sec < 0 || sec > 59) {
+        printf("Error: Second must be between 0 and 59\n");
+        return 0;
+    }
+
+    return 1;
 }
 
 void load_users(UserDatabase *db) {
@@ -302,6 +350,11 @@ void command_howmuch(const char *flag, const char *datetime) {
 
     if (sscanf(datetime, "%d:%d:%d %d:%d:%d", &day, &month, &year, &hour, &min, &sec) != 6) {
         printf("Invalid datetime format! Use: dd:MM:yyyy hh:mm:ss\n");
+        printf("Example: 15:01:2025 14:30:00\n");
+        return;
+    }
+
+    if (!validate_datetime(day, month, year, hour, min, sec)) {
         return;
     }
 
@@ -311,17 +364,24 @@ void command_howmuch(const char *flag, const char *datetime) {
     target_time.tm_hour = hour;
     target_time.tm_min = min;
     target_time.tm_sec = sec;
+    target_time.tm_isdst = -1;
 
     time_t target = mktime(&target_time);
     time_t now = time(NULL);
 
     if (target == -1) {
-        printf("Invalid date/time!\n");
+        printf("Invalid date/time! Unable to convert to timestamp.\n");
         return;
     }
 
     double diff = difftime(now, target);
+    if (diff < 0) {
+        printf("Warning: The specified date is in the future!\n");
+        printf("Showing time until that date:\n");
+        diff = -diff;
+    }
 
+    // Output based on flag
     if (strcmp(flag, "-s") == 0) {
         printf("%.0f seconds\n", diff);
     } else if (strcmp(flag, "-m") == 0) {
@@ -329,7 +389,7 @@ void command_howmuch(const char *flag, const char *datetime) {
     } else if (strcmp(flag, "-h") == 0) {
         printf("%.2f hours\n", diff / 3600.0);
     } else if (strcmp(flag, "-y") == 0) {
-        printf("%.2f years\n", diff / (365.25 * 24 * 3600));
+        printf("%.4f years\n", diff / (365.25 * 24 * 3600));
     } else {
         printf("Invalid flag! Use: -s, -m, -h, or -y\n");
     }
