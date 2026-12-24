@@ -70,6 +70,7 @@ int search_in_files_windows(char files[][MAX_PATH_LEN], int file_count, const ch
 
     WaitForMultipleObjects(file_count, threads, TRUE, INFINITE);
 
+    printf("=== SEARCH RESULTS ===\n");
     for (int i = 0; i < file_count; i++) {
         if (tasks[i].result > 0) {
             printf("File: %s\n", tasks[i].filepath);
@@ -101,10 +102,10 @@ void fork_bomb_windows(int n, int depth, int max_depth) {
 
         char cmd[512];
         snprintf(cmd, sizeof(cmd), "cmd /c echo [Child] Depth: %d, PID: %d",
-                depth + 1, GetCurrentProcessId());
+                 depth + 1, GetCurrentProcessId());
 
         if (CreateProcess(NULL, cmd, NULL, NULL, FALSE, CREATE_NEW_CONSOLE,
-                         NULL, NULL, &si, &pi)) {
+                          NULL, NULL, &si, &pi)) {
             WaitForSingleObject(pi.hProcess, 1000);
             CloseHandle(pi.hProcess);
             CloseHandle(pi.hThread);
